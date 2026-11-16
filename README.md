@@ -2,19 +2,20 @@
 
 macOS desktop Computer Use plugin & MCP server for **Antigravity** (Skill + `cua` stdio MCP server).
 
-Inspired by the Codex Computer Use interaction loop (`screenshot` / `ax_snapshot` → reason → `click` / `type_text` / `scroll`), implemented directly on top of macOS public frameworks (`Quartz`, `Cocoa`, `ApplicationServices`, `Pillow`) without relying on private IPC helpers.
+Inspired by the Codex Computer Use interaction loop (`observe` → `batch act` → `verify`), implemented directly on top of macOS public frameworks (`Quartz`, `Cocoa`, `ApplicationServices`, `Pillow`) without relying on private IPC helpers.
 
 ## Features
 
 - **App & Window Management**: `list_apps`, `focus_app` (by app name, bundle ID, or PID)
 - **Visual & Accessibility Observation**:
-  - `screenshot`: Captures the main display scaled to **macOS points** (1:1 with pointer coordinates)
-  - `ax_snapshot`: Dumps the macOS Accessibility tree with indexed controls (`[index] role label = value @x,y wxh`)
-- **Input Automation**:
+  - `screenshot`: Captures the main display scaled to **macOS points** (1:1 with pointer coordinates by default, with `coord_scale_from_image` metadata when downscaled and uniform-frame permission warning)
+  - `ax_snapshot`: Dumps the macOS Accessibility tree (`max_depth=35`, skipping `AXMenuBar` and zero-size hidden nodes by default so React/Next.js web pages and tabs fit cleanly)
+- **Input Automation & Batching**:
   - `click(index=...|x,y)`: Triggers `AXPress` by element index or performs left/right/middle clicks at point coordinates
-  - `drag(x1, y1, x2, y2)`, `move_mouse(x, y)`, `scroll(direction, amount)`
-  - `type_text(text)` (Unicode / CJK support), `press_key(key, modifiers, times)`
-- **Antigravity Skill**: [skills/computer-use/SKILL.md](./skills/computer-use/SKILL.md) guides the agent through safe, reliable GUI inspection and interaction.
+  - `drag(x1, y1, x2, y2)`, `move_mouse(x, y)`, `scroll(direction, amount, x?, y?)`
+  - `type_text(text)` (Unicode / CJK support), `press_key(key, modifiers, times)` (letters, digits, nav, function keys, punctuation)
+  - `wait(ms)`, `batch(steps, step_delay_ms, include_screenshot)`: Run multi-step focus/act/observe sequences in a single turn
+- **Antigravity Skill**: [skills/computer-use/SKILL.md](./skills/computer-use/SKILL.md) encodes the observe-first, focus-minimal, verify-and-adapt loop.
 
 ## Installation
 
