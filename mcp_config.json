@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "cua": {
+      "command": "bash",
+      "args": [
+        "scripts/start-mcp.sh"
+      ]
+    }
+  }
+}
