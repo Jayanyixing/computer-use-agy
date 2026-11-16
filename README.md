@@ -1,21 +1,21 @@
 # computer-use-agy
 
-macOS desktop Computer Use plugin & MCP server for **Antigravity** (Skill + `cua` stdio MCP server).
+macOS desktop Computer Use plugin & MCP server for **Antigravity** (Skill + `cua` stdio MCP server + Lifecycle Hooks).
 
 Inspired by the Codex Computer Use interaction loop (`observe` → `batch act` → `verify`), implemented directly on top of macOS public frameworks (`Quartz`, `Cocoa`, `ApplicationServices`, `Pillow`) without relying on private IPC helpers.
 
 ## Features
 
-- **App & Window Management**: `list_apps`, `focus_app` (by app name, bundle ID, or PID)
-- **Visual & Accessibility Observation**:
-  - `screenshot`: Captures the main display scaled to **macOS points** (1:1 with pointer coordinates by default, with `coord_scale_from_image` metadata when downscaled and uniform-frame permission warning)
-  - `ax_snapshot`: Dumps the macOS Accessibility tree (`max_depth=35`, skipping `AXMenuBar` and zero-size hidden nodes by default so React/Next.js web pages and tabs fit cleanly)
-- **Input Automation & Batching**:
-  - `click(index=...|x,y)`: Triggers `AXPress` by element index or performs left/right/middle clicks at point coordinates
-  - `drag(x1, y1, x2, y2)`, `move_mouse(x, y)`, `scroll(direction, amount, x?, y?)`
-  - `type_text(text)` (Unicode / CJK support), `press_key(key, modifiers, times)` (letters, digits, nav, function keys, punctuation)
-  - `wait(ms)`, `batch(steps, step_delay_ms, include_screenshot)`: Run multi-step focus/act/observe sequences in a single turn
-- **Antigravity Skill**: [skills/computer-use/SKILL.md](./skills/computer-use/SKILL.md) encodes the observe-first, focus-minimal, verify-and-adapt loop.
+- **Background Window Capture (Zero-Focus-Steal when full-sized)**:
+  - `screenshot(app?, max_width?, restore_focus?)`: Captures an individual background app window via `CGWindowListCopyWindowInfo` + `screencapture -l` without stealing focus when full-sized; automatically handles Stage Manager strip thumbnails with optional `restore_focus=true`.
+- **Deep Accessibility Inspection & Semantic Targeting**:
+  - `ax_snapshot`: Reads background apps without stealing focus (`max_depth=35`, skips `AXMenuBar` and `0x0` hidden nodes by default so React/Next.js web apps fit cleanly).
+  - `click(index | label+role | x,y)`: Supports cached `index`, live semantic AX matching (`app` + `label`/`role`/`value`), and point coordinates with target-app frontmost guard.
+  - `wait_for(app, label?, role?, value?, timeout_ms?)`: Polls the live AX tree for dynamic UI changes.
+  - `set_value(text, app?, index?|label?)`: Sets `AXValue` directly when supported (background-safe), falling back cleanly to `click` + `Cmd+A` + `type_text`.
+- **Single-Turn Batched Automation & Lifecycle Hooks**:
+  - `batch`: Chains `focus_app`, `click`, `drag`, `scroll`, `type_text`, `press_key`, `move_mouse`, `wait`, `wait_for`, `set_value`, and `ax_snapshot` in one MCP turn, returning the final screenshot and optionally restoring focus (`restore_focus=true`).
+  - `hooks.json` + [hooks/cua_hooks.py](./hooks/cua_hooks.py): Tracks turn-level focus changes on `PostToolUse` and cleans up / restores Antigravity focus on `Stop` if a CUA flow is canceled or errors mid-flight.
 
 ## Installation
 
@@ -49,12 +49,15 @@ In **System Settings → Privacy & Security**:
 computer-use-agy/
 ├── plugin.json                      # Antigravity plugin manifest
 ├── mcp_config.json                  # Plugin-scoped MCP server registration
+├── hooks.json                       # PostToolUse & Stop lifecycle hooks
 ├── pyproject.toml                   # Python project metadata & dependencies
 ├── requirements.txt                 # pip requirements
 ├── assets/logo.svg                  # Plugin icon
-├── server/cua_mcp.py                # macOS stdio MCP server
+├── hooks/cua_hooks.py               # Turn focus state cleanup hook
+├── server/cua_mcp.py                # macOS stdio MCP server (14 tools)
 ├── scripts/
 │   ├── install.sh                   # Venv setup + Antigravity plugin installer
+│   ├── run-hook.sh                  # Portable hook runner
 │   └── start-mcp.sh                 # Portable MCP launcher
 └── skills/computer-use/SKILL.md     # Agent workflow & safety skill
 ```

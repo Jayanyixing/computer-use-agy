@@ -1,15 +1,15 @@
 {
   "name": "computer-use",
   "displayName": "Computer Use (macOS)",
-  "version": "0.1.0",
-  "description": "macOS desktop computer use plugin for inspecting running apps, reading accessibility trees, capturing screenshots, and driving mouse and keyboard input.",
+  "version": "0.3.0",
+  "description": "macOS desktop computer use plugin for background window screenshots, live accessibility matching, batch UI automation, and safe focus cleanup.",
   "logo": "assets/logo.svg",
   "author": "Jayanyixing",
   "homepage": "https://github.com/Jayanyixing/computer-use-agy",
   "repository": "https://github.com/Jayanyixing/computer-use-agy",
   "suggestedPrompts": [
-    "Take a screenshot and summarize what is on the frontmost window",
-    "List running macOS apps, focus Google Chrome, and read the active tab",
-    "Dump the accessibility tree of the active window and click a target control"
+    "Take a background screenshot of Google Chrome and summarize the active tab",
+    "List running macOS apps and inspect the frontmost window via accessibility tree",
+    "Click a UI control by label and wait for the result in a single batch"
   ]
 }

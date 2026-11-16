@@ -1,0 +1,23 @@
+{
+  "computer-use-lifecycle": {
+    "PostToolUse": [
+      {
+        "matcher": "call_mcp_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./scripts/run-hook.sh PostToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bash ./scripts/run-hook.sh Stop",
+        "timeout": 5
+      }
+    ]
+  }
+}

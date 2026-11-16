@@ -3,86 +3,86 @@ name: computer-use
 description: >-
   Control and inspect macOS desktop applications using the `cua` MCP server
   (`list_apps`, `focus_app`, `screenshot`, `ax_snapshot`, `click`, `drag`,
-  `scroll`, `type_text`, `press_key`, `move_mouse`, `wait`, `batch`). Use when
-  the user asks to inspect or interact with running macOS apps, background
-  browser tabs, or native GUI windows that CLI or built-in browser tools
-  cannot reach.
+  `scroll`, `type_text`, `press_key`, `move_mouse`, `wait`, `wait_for`,
+  `set_value`, `batch`). Use when the user asks to inspect or interact with
+  running macOS apps, background browser tabs, or native GUI windows that CLI
+  or built-in browser tools cannot reach.
 ---
 
 # macOS Computer Use
 
-Use the `computer-use` plugin's MCP server (`cua` / `computer-use_cua`) for
-fast, low-friction desktop observation and interaction. Always read any unread
-tool schemas under `<appDataDir>/mcp/<serverName>/` before calling them for the
-first time in a session.
+Use the `computer-use` plugin's MCP server (`computer-use_cua` or `cua`) for
+low-friction macOS GUI inspection and automation. Read any unread tool schemas
+under `<appDataDir>/mcp/<serverName>/` before calling them for the first time.
 
-## 1. Choose the Right Tool First
+## 1. Pick the Right Channel First
 
-- Do **not** use GUI automation when `run_command` (local files/CLI),
-  `search_web` (static info), or the `browser` subagent (isolated web tasks)
-  is faster and cleaner.
-- Use `computer-use` when the target lives inside an already-open macOS app,
-  native UI, or the user's authenticated desktop browser session.
+- **Non-GUI tasks**: Use `run_command` (files/CLI/git) or `search_web` (static info).
+- **Browser tasks**:
+  - If `chrome-devtools` MCP is connected and attaches cleanly, prefer it for
+    headless/DOM work in Chrome without touching cursor or focus.
+  - Otherwise—or whenever the target lives in the user's authenticated desktop
+    browser, native macOS apps (Finder, Mail, WeChat, System Settings, Office),
+    or Stage Manager windows—use `cua`.
 
-## 2. Observe-First, Focus-Minimal Workflow
+## 2. Background-First, Zero-Focus-Steal Observation
 
-1. **Read in the background first**: `ax_snapshot(app="<name>", max_nodes=300)`
-   reads window titles, browser URLs, tabs, headings, text, and indexed
-   controls **without stealing window focus**.
-   - By default `ax_snapshot` skips `AXMenuBar` and zero-size hidden nodes, and
-     traverses `max_depth=35` so React/Next.js web pages remain readable. Pass
-     `include_menu=true` only when inspecting macOS menu bar items.
-2. **Use `screenshot` when layout or visual state matters**: `ax_snapshot` skips
-   `AXGroup` containers and non-text visuals; take a `screenshot` whenever you
-   need full visual context, modals, images, or layout verification.
-3. **Restore focus politely**: After focusing another app (`focus_app`), restore
-   `focus_app("Antigravity")` at the end unless the user wants to stay in the
-   target app.
+1. **Read AX tree in the background**: Call `ax_snapshot(app="<name>", max_nodes=300)`.
+   It inspects titles, browser URLs, tabs, headings, text, and controls
+   **without stealing focus** (`max_depth=35`, skips `AXMenuBar` and `0x0` nodes
+   by default; pass `include_menu=true` only for menu-bar inspection).
+2. **Capture background windows without switching apps**: Pass `app` and
+   `restore_focus=true` to `screenshot(app="<name>", restore_focus=true)`:
+   - Full-sized background windows are captured directly via window ID
+     (`capture_mode: "background_window"`) with **zero focus change**.
+   - If macOS Stage Manager shrank the window into a side-strip thumbnail,
+     `cua` briefly activates it, captures, and restores your previous app.
+   - Check `window_origin` and `coord_scale_from_image` in metadata when
+     converting window screenshot coordinates to screen points.
 
-## 3. Execute Fast via `batch` (Codex-Style Loop)
+## 3. Single-Turn Execution via `batch` & Semantic Targeting
 
-Instead of spending 3–5 separate turns on `focus_app` → `move_mouse` → `scroll`
-→ `screenshot`, batch deterministic micro-steps into a **single `batch` call**
-with `include_screenshot: true`:
+Avoid splitting `focus` → `click` → `wait` → `screenshot` across 4–5 turns:
 
-- **Scroll and inspect**:
-  `batch(steps=[{"tool":"focus_app","args":{"app":"Google Chrome"}}, {"tool":"scroll","args":{"direction":"down","amount":12,"x":800,"y":550}}], step_delay_ms=150, include_screenshot=true)`
-- **Click, type, and submit** (non-destructive search/filter):
-  `batch(steps=[{"tool":"click","args":{"x":480,"y":52}}, {"tool":"press_key","args":{"key":"a","modifiers":["cmd"]}}, {"tool":"type_text","args":{"text":"..."}}, {"tool":"press_key","args":{"key":"return"}}], step_delay_ms=120, include_screenshot=true)`
-- **Wait for page loads/animations**: Add `{"tool":"wait","args":{"ms":500}}`
-  inside `batch` before the final screenshot rather than screenshotting mid-load.
+- **Use live semantic selectors instead of brittle static indices**:
+  `click(app="Google Chrome", label="View job", role="AXLink")` resolves the
+  current AX tree at execution time, so multi-step `batch` flows don't break
+  when UI elements appear after earlier clicks.
+- **Wait for dynamic UI inside `batch`**: Use `wait_for(app="...", label="...", timeout_ms=5000)`
+  between clicks/navigation rather than blind fixed sleeps.
+- **Background text entry via `set_value`**: Prefer `set_value(app="...", label="...", text="...")`
+  (sets `AXValue` directly when supported, falling back to focus + click +
+  `Cmd+A` + `type_text`).
+- **Auto-restore focus on completion**: Pass `restore_focus=true` and
+  `screenshot_app="<name>"` to `batch` so the whole sequence runs and returns
+  the final visual state while keeping the user in Antigravity:
+  ```json
+  {
+    "steps": [
+      {"tool": "focus_app", "args": {"app": "Google Chrome"}},
+      {"tool": "scroll", "args": {"app": "Google Chrome", "direction": "down", "amount": 12, "x": 800, "y": 550}},
+      {"tool": "wait_for", "args": {"app": "Google Chrome", "label": "Apply", "timeout_ms": 3000}}
+    ],
+    "screenshot_app": "Google Chrome",
+    "include_screenshot": true,
+    "restore_focus": true
+  }
+  ```
 
-## 4. Precision & Verification Rules
+## 4. Verification, Safety & Troubleshooting
 
-- **Never guess coordinates**: Compute `(x + w/2, y + h/2)` from the latest
-  `ax_snapshot` frame or read directly from the latest `screenshot`. Check
-  `coord_scale_from_image` if `max_width` was passed to `screenshot`.
-- **Prefer `click(index=...)` for native controls/tabs**: It runs `AXPress`
-  first and falls back to center coordinates. Re-run `ax_snapshot` whenever the
-  UI changes, since cached indices expire on DOM/window updates.
-- **Verify every action; never retry blindly**: If a `scroll`, `click`, or
-  `press_key` did not change the screen as expected:
-  1. Check for a modal/popover intercepting input (`press_key("escape")` or
-     click close `x`).
-  2. Check pointer position (`scroll(..., x=..., y=...)` inside `AXScrollArea`).
-  3. Check macOS Stage Manager / frontmost focus via `list_apps` (`*` marker)
-     and call `focus_app` explicitly before sending keys.
-- **macOS keyboard habits**: Use `type_text` for CJK/Unicode strings; use
-  `press_key` with `["cmd"]` for shortcuts (`l` address bar, `f` find, `1`..`8`
-  tabs, `escape` dismiss). Avoid overwriting the user's clipboard unless asked.
-
-## 5. Safety Boundaries & Troubleshooting
-
-- **Never bypass anti-bot or CAPTCHA gates**: If Cloudflare (`Just a moment...`),
-  Turnstile, reCAPTCHA, or a login prompt appears, stop immediately and ask the
-  user to complete it directly.
-- **Confirm irreversible side effects**: Never submit forms, send messages,
-  purchase items, delete files, or alter system settings without explicit user
-  confirmation.
-- **Permission errors**:
-  - Uniform/blank screenshot → missing **Screen Recording** (`录屏与系统录音`)
-    for Antigravity.
-  - `ax_trusted=False` or empty `ax_snapshot` → missing **Accessibility / Device
-    Control & Data Access** (`辅助功能` / `设备控制和数据访问`) for Antigravity.
-  - After granting permissions in System Settings, fully quit (`Cmd+Q`) and
-    reopen Antigravity.
+- **Pass `app` on raw input tools**: Always include `"app": "<target>"` on
+  `scroll`, `type_text`, `press_key`, `drag`, and coordinate `click` so Stage
+  Manager focus drift cannot send keystrokes to the wrong window.
+- **Verify every outcome; never retry blindly**: If an action didn't change the
+  screen, check for a blocking modal (`press_key("escape")`), verify the pointer
+  is inside `AXScrollArea`, or refresh `ax_snapshot`.
+- **Hard safety rules**:
+  - **Never bypass CAPTCHAs, Cloudflare Turnstile, or anti-bot gates** — stop
+    and ask the user to complete them directly (do not pull focus away if they
+    are actively completing a login/challenge in that window).
+  - **Confirm irreversible side effects** before submitting forms, sending
+    messages, deleting files, purchasing, or modifying system settings.
+- **Permissions**: Uniform/blank screenshot → **Screen Recording** (`录屏与系统录音`);
+  `ax_trusted=False` or 0 nodes → **Accessibility / Device Control & Data Access**
+  (`辅助功能` / `设备控制和数据访问`). After granting, quit (`Cmd+Q`) and reopen Antigravity.
