@@ -89,7 +89,7 @@ and follow it. Non-negotiable:
   templated layouts, placeholder or invented copy, generator watermarks, and
   default/`Generative Fill` layer names. Leave the marks of real work: named
   groups, kept guides/grid, non-destructive layers, a hidden `备选` group,
-  versioned file names. Do not strip or forge Content Credentials.
+  versioned file names.
 - **Report** the PSD path, size/ppi/color mode, layer tree summary, preview
   exports, and the list of AI traces fixed.
 
