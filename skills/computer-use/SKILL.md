@@ -6,9 +6,7 @@ description: >-
   `scroll`, `type_text`, `press_key`, `move_mouse`, `wait`, `wait_for`,
   `set_value`, `batch`). Use when the user asks to inspect or interact with
   running macOS apps, background browser tabs, or native GUI windows that CLI
-  or built-in browser tools cannot reach. Also use when making exhibition
-  boards / posters (展板) in Photoshop or delivering a PSD: a layered PSD is
-  mandatory and the board must pass an AI-trace review before delivery.
+  or built-in browser tools cannot reach.
 ---
 
 # macOS Computer Use
@@ -71,29 +69,7 @@ Avoid splitting `focus` → `click` → `wait` → `screenshot` across 4–5 tur
   }
   ```
 
-## 4. Exhibition Boards & PSD Delivery (Hard Rules)
-
-When a board/poster (展板) is made and a PSD is part of the deliverable, read
-[references/exhibition-board-psd.md](references/exhibition-board-psd.md) first
-and follow it. Non-negotiable:
-
-- **Layered PSD only.** Never flatten, merge visible layers, rasterize text, or
-  ship a single-bitmap PSD. Group by board area (`00 参考线与网格`, `01 标题区`,
-  `02 主效果图`, `03 分析图`, …), place images as smart objects, grade with
-  adjustment layers, crop with masks. Export PNG/JPG/PDF as copies only.
-- **Audit before delivery.** Run
-  `uv run --with psd-tools python scripts/psd_audit.py <file.psd>`; fix every
-  `FAIL`, review every `WARN`.
-- **Remove AI traces, keep human craft.** Zoom through the board at 100% and
-  fix garbled generated text, broken geometry/limbs, over-glossy "AI look",
-  templated layouts, placeholder or invented copy, generator watermarks, and
-  default/`Generative Fill` layer names. Leave the marks of real work: named
-  groups, kept guides/grid, non-destructive layers, a hidden `备选` group,
-  versioned file names.
-- **Report** the PSD path, size/ppi/color mode, layer tree summary, preview
-  exports, and the list of AI traces fixed.
-
-## 5. Verification, Safety & Troubleshooting
+## 4. Verification, Safety & Troubleshooting
 
 - **Pass `app` on raw input tools**: Always include `"app": "<target>"` on
   `scroll`, `type_text`, `press_key`, `drag`, and coordinate `click` so Stage

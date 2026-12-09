@@ -17,14 +17,6 @@ Inspired by the Codex Computer Use interaction loop (`observe` → `batch act` �
   - `batch`: Chains `focus_app`, `click`, `drag`, `scroll`, `type_text`, `press_key`, `move_mouse`, `wait`, `wait_for`, `set_value`, and `ax_snapshot` in one MCP turn, returning the final screenshot and optionally restoring focus (`restore_focus=true`).
   - `hooks.json` + [hooks/cua_hooks.py](./hooks/cua_hooks.py): Tracks turn-level focus changes on `PostToolUse` and cleans up / restores Antigravity focus on `Stop` if a CUA flow is canceled or errors mid-flight.
 
-- **Exhibition Board / PSD Rules**:
-  - Boards (展板) delivered as PSD must be **layered** (grouped by area, smart objects, adjustment layers, masks, editable text) — see [references/exhibition-board-psd.md](./skills/computer-use/references/exhibition-board-psd.md).
-  - [scripts/psd_audit.py](./scripts/psd_audit.py) fails flattened PSDs, missing text layers, placeholder copy, and leftover generative layers; warns on default layer names and destructive edits:
-    ```bash
-    uv run --with psd-tools python scripts/psd_audit.py board.psd
-    ```
-  - A final AI-trace review removes generated artifacts and keeps the human working-file structure.
-
 ## Installation
 
 ### Requirements
@@ -65,13 +57,9 @@ computer-use-agy/
 ├── server/cua_mcp.py                # macOS stdio MCP server (14 tools)
 ├── scripts/
 │   ├── install.sh                   # Venv setup + Antigravity plugin installer
-│   ├── psd_audit.py                 # Layered-PSD / AI-trace audit for boards
 │   ├── run-hook.sh                  # Portable hook runner
 │   └── start-mcp.sh                 # Portable MCP launcher
-└── skills/computer-use/
-    ├── SKILL.md                     # Agent workflow & safety skill
-    └── references/
-        └── exhibition-board-psd.md  # 展板分层 PSD 与 AI 痕迹审核规范
+└── skills/computer-use/SKILL.md     # Agent workflow & safety skill
 ```
 
 ## License
