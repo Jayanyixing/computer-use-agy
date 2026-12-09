@@ -82,9 +82,6 @@ uv run --with psd-tools python scripts/psd_audit.py "/path/to/展板_xxx_v01.psd
 - **保留一个隐藏的 `备选` 或 `草稿` 组**放被替换下来的方案（若有），体现推敲过程。
 - **文件名带版本**：`展板_<项目名>_v01.psd`、`_v02.psd`，不要叫 `final_final.psd` 或随机串。
 
-不要伪造或删除内容凭证（Content Credentials / C2PA）等来源信息；如果比赛或课程要求
-声明 AI 使用情况，按要求如实保留并提醒用户。
-
 ## 3. 交付清单
 
 交付时告诉用户：
