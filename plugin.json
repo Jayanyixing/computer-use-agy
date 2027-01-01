@@ -1,15 +1,15 @@
 {
   "name": "computer-use",
-  "displayName": "Computer Use (macOS)",
-  "version": "0.3.0",
-  "description": "macOS desktop computer use plugin for background window screenshots, live accessibility matching, batch UI automation, and safe focus cleanup.",
+  "displayName": "Computer Use for Antigravity",
+  "version": "0.4.0",
+  "description": "Inspect a macOS window, act on its controls in the background and verify the result. Runs locally from the skill without an MCP server or cua-driver.",
   "logo": "assets/logo.svg",
   "author": "Jayanyixing",
   "homepage": "https://github.com/Jayanyixing/computer-use-agy",
   "repository": "https://github.com/Jayanyixing/computer-use-agy",
   "suggestedPrompts": [
-    "Take a background screenshot of Google Chrome and summarize the active tab",
-    "List running macOS apps and inspect the frontmost window via accessibility tree",
-    "Click a UI control by label and wait for the result in a single batch"
+    "在后台看一下 Finder 的下载窗口，告诉我里面有哪些文件，不要切换窗口。",
+    "在指定的备忘录草稿里填入这段文字并核对，别动我的鼠标。",
+    "Inspect this app's settings in the background and show me where the export option is."
   ]
 }
